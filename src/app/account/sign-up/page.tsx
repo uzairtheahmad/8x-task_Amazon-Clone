@@ -36,6 +36,11 @@ async function SignUp({ searchParams }: { searchParams: PageProps<"/account/sign
       }
     >
       <SignUpForm next={next} />
+      <p className="mt-4 text-xs text-muted">
+        We&apos;ll email you a link to confirm your address before you can sign in. Shoplane is a demo store, so these emails go
+        through a free email service that can only send a few messages an hour.
+        {demoSignInEnabled() && " If you just want to try checkout, the demo sign-in below needs no email."}
+      </p>
       {demoSignInEnabled() && (
         <div className="mt-6">
           <DemoSignInOptions next={next} />

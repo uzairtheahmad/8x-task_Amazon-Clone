@@ -28,7 +28,10 @@ type Props = {
 export function Filters(props: Props) {
   const { selected } = props;
   const form = (
-    <form action={props.action} method="get" className="space-y-6">
+    // Keyed on the current filters: the inputs are uncontrolled (so the form works without
+    // JavaScript), and remounting keeps them in step with the URL after back/forward or
+    // removing a filter chip.
+    <form key={JSON.stringify([props.q, props.sort, props.categoryParam, selected])} action={props.action} method="get" className="space-y-6">
       {props.q && <input type="hidden" name="q" value={props.q} />}
       {props.sort && <input type="hidden" name="sort" value={props.sort} />}
 

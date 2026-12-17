@@ -21,7 +21,9 @@ export const HELP_PAGES = [
     title: "FAQ",
     body: [
       "How do I pay? Checkout uses Stripe's hosted payment page in test mode. Use the card 4242 4242 4242 4242 with any future expiry date and any CVC.",
-      "Can I check out without an account? Yes. Guest orders can be found later on the Track your order page using your order number and email.",
+      "Do I need an account to order? Yes, orders are placed from an account so you can track them later. While this demo store has test sign-in turned on, the sign-in page also offers a one-click demo account or guest sign-in (demo only) that needs no email.",
+      "Where do I find my order number? It starts with SL- and is shown on the confirmation page right after you pay. Shoplane doesn't send order emails. If you were signed in, every order is listed in your account. You can also try tracking with the sample order SL-000001 and sample@example.com.",
+      "How do I contact support? Shoplane is a demo store with no support team, and no real orders are shipped or charged.",
       "When is shipping free? Standard delivery is free on orders over $50. Express delivery is a flat fee.",
     ],
   },

@@ -1,4 +1,4 @@
-import type { InputHTMLAttributes, ReactNode } from "react";
+import type { ComponentPropsWithRef, ReactNode } from "react";
 
 /** Label + control + error message, wired together for screen readers. */
 export function Field({
@@ -42,7 +42,7 @@ export function TextInput({
   error,
   hint,
   ...props
-}: InputHTMLAttributes<HTMLInputElement> & { id: string; error?: string; hint?: string }) {
+}: ComponentPropsWithRef<"input"> & { id: string; error?: string; hint?: string }) {
   const describedBy = error ? `${id}-error` : hint ? `${id}-hint` : undefined;
   return (
     <input id={id} name={id} className="input" aria-invalid={error ? true : undefined} aria-describedby={describedBy} {...props} />

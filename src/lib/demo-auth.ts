@@ -34,12 +34,38 @@ export function isGuestEmail(email: string | null | undefined): boolean {
   return !!email && email.toLowerCase().endsWith(`@${GUEST_DOMAIN}`);
 }
 
+export function isTestAccountEmail(email: string | null | undefined): boolean {
+  return isGuestEmail(email) || email?.toLowerCase() === DEMO_EMAIL;
+}
+
 export class DemoSignInError extends Error {}
+/** Too many new accounts recently: guest sign-in pauses, the shared demo account still works. */
+export class GuestLimitError extends DemoSignInError {}
+
+/**
+ * Abuse guard for guest sign-in, which creates a real user per click. Caps how
+ * many accounts the whole store may gain per hour. Real sign-ups are limited far
+ * more tightly by the email provider, so in practice this counts guests.
+ */
+const GUEST_ACCOUNTS_PER_HOUR = 60;
+
+async function guestQuotaAvailable(admin: ReturnType<typeof createAdminClient>): Promise<boolean> {
+  const since = new Date(Date.now() - 60 * 60 * 1000).toISOString();
+  const { count, error } = await admin.from("profiles").select("id", { count: "exact", head: true }).gte("created_at", since);
+  if (error) {
+    console.error("[demo-auth] guest quota check failed:", error.message);
+    return false; // fail closed: the demo account is still available
+  }
+  return (count ?? 0) < GUEST_ACCOUNTS_PER_HOUR;
+}
 
 /** Sign the browser behind `supabase` in as the demo or a new guest account. */
 export async function signInDemoUser(supabase: SupabaseClient<Database>, kind: DemoKind): Promise<void> {
   if (!demoSignInEnabled()) throw new DemoSignInError("Demo sign-in is turned off");
   const admin = createAdminClient();
+  if (kind === "guest" && !(await guestQuotaAvailable(admin))) {
+    throw new GuestLimitError("Guest sign-in limit reached");
+  }
 
   const email = kind === "demo" ? DEMO_EMAIL : `guest.${randomUUID().slice(0, 12)}@${GUEST_DOMAIN}`;
   const fullName = kind === "demo" ? "Demo Shopper" : "Guest Shopper";

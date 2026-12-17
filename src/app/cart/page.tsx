@@ -7,6 +7,7 @@ import { CartIcon, LockIcon } from "@/components/icons";
 import { Notice } from "@/components/ui/notice";
 import { getUser } from "@/lib/auth";
 import { getCart } from "@/lib/cart";
+import { demoSignInEnabled } from "@/lib/demo-auth";
 import { formatPrice } from "@/lib/money";
 import { FREE_SHIPPING_THRESHOLD_CENTS, SHIPPING_METHODS, shippingCents } from "@/lib/shipping";
 
@@ -124,7 +125,8 @@ async function CartContents() {
               </Link>
               {!user && (
                 <p className="mt-2 text-center text-xs text-muted">
-                  Orders are placed from an account. Testing? Use the one-click demo or guest sign-in.
+                  Orders are placed from an account, and your cart is kept when you sign in.
+                  {demoSignInEnabled() && " Just testing? The sign-in page has a one-click demo sign-in (demo only)."}
                 </p>
               )}
             </>

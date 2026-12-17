@@ -4,15 +4,18 @@ import { redirect } from "next/navigation";
 import { refresh } from "next/cache";
 import { z } from "zod";
 import { mergeGuestCartInto } from "@/lib/cart";
-import { DemoSignInError, signInDemoUser } from "@/lib/demo-auth";
+import { DemoSignInError, demoSignInEnabled, GuestLimitError, signInDemoUser } from "@/lib/demo-auth";
 import { siteUrl } from "@/lib/env";
 import { findGuestOrder, type Order } from "@/lib/orders";
 import { safeNext } from "@/lib/safe-redirect";
+import { buildSampleOrder, isSampleOrderLookup } from "@/lib/sample-order";
 import { createClient } from "@/lib/supabase/server";
 
 export type FormState = {
   status: "idle" | "success" | "error";
   message?: string;
+  /** Extra explanation shown under the message. */
+  detail?: string;
   fieldErrors?: Record<string, string>;
   values?: Record<string, string>;
 };
@@ -43,8 +46,10 @@ export async function signIn(_prev: FormState, formData: FormData): Promise<Form
       error.code === "email_not_confirmed"
         ? "Please confirm your email first. Check your inbox for the link we sent."
         : error.status === 429
-          ? "Too many attempts. Please wait a minute and try again."
-          : "That email and password don't match an account.";
+          ? "Too many sign-in attempts. Please wait a few minutes and try again."
+          : error.status === 0 || error.name === "AuthRetryableFetchError"
+            ? "We couldn't reach the sign-in service. Check your connection and try again."
+            : "That email and password don't match an account.";
     return { status: "error", message, values };
   }
   await mergeGuestCartInto(supabase);
@@ -74,31 +79,61 @@ export async function signUp(_prev: FormState, formData: FormData): Promise<Form
   });
   if (error) {
     console.error("[auth] sign-up failed:", error.code, error.message);
-    if (error.code === "weak_password") {
-      const msg = "Choose a stronger password: mix letters, numbers and symbols.";
-      return { status: "error", message: msg, fieldErrors: { password: msg }, values };
+    const tryDemo = demoSignInEnabled() ? " To test checkout now, use the one-click demo sign-in below: it needs no email." : "";
+    switch (error.code) {
+      case "weak_password": {
+        const msg = "Choose a stronger password: at least 8 characters, mixing letters, numbers and symbols. Avoid common passwords.";
+        return { status: "error", message: "Please choose a stronger password.", fieldErrors: { password: msg }, values };
+      }
+      case "email_address_invalid":
+      case "email_address_not_authorized": {
+        const msg = "We can't send email to that address. Please use a different email.";
+        return { status: "error", message: msg, fieldErrors: { email: msg }, values };
+      }
+      case "email_exists":
+      case "user_already_exists":
+        return {
+          status: "error",
+          message: "An account with this email already exists.",
+          fieldErrors: { email: "Sign in instead, or reset your password if you've forgotten it." },
+          values,
+        };
+      case "over_email_send_rate_limit":
+        // Supabase's built-in email service only sends a few messages an hour per project.
+        return {
+          status: "error",
+          message: `We couldn't send your confirmation email, so nothing was sent to ${parsed.data.email}. This demo store's email service has reached its hourly limit. Please try again in an hour.${tryDemo}`,
+          values,
+        };
+      case "over_request_rate_limit":
+        return {
+          status: "error",
+          message: `Too many sign-up attempts from your network. Please wait a few minutes and try again.${tryDemo}`,
+          values,
+        };
     }
-    if (error.code === "email_address_invalid" || error.code === "email_address_not_authorized") {
-      const msg = "We can't send email to that address. Please use a different email.";
-      return { status: "error", message: msg, fieldErrors: { email: msg }, values };
+    if (error.status === 0 || error.name === "AuthRetryableFetchError") {
+      return { status: "error", message: "We couldn't reach the sign-up service. Check your connection and try again.", values };
     }
-    // Supabase's built-in mailer allows only a few emails an hour per project.
-    const message =
-      error.code === "over_email_send_rate_limit"
-        ? "We can't send confirmation emails right now. Please try again later."
-        : error.status === 429
-          ? "Too many attempts. Please wait a minute and try again."
-          : "We couldn't create your account. Please try again.";
-    return { status: "error", message, values };
+    return {
+      status: "error",
+      message: error.status === 429 ? `Too many attempts. Please try again later.${tryDemo}` : "We couldn't create your account. Please try again.",
+      values,
+    };
   }
   if (data.session) {
     // Email confirmation is off for this project: the customer is signed in.
     await mergeGuestCartInto(supabase);
     redirect(next);
   }
+  // When the email already has an account, Supabase sends nothing and returns a
+  // placeholder user (no identities) so sign-up can't be used to discover accounts.
+  // Say only what is true in both cases.
   return {
     status: "success",
-    message: `We sent a confirmation link to ${parsed.data.email}. Open it to finish creating your account.`,
+    message: `Check your inbox at ${parsed.data.email}.`,
+    detail:
+      "If this email is new to Shoplane, we've sent a link to confirm it: open it to finish creating your account. It can take a few minutes, so check your spam folder too. If you already have an account, no email is sent: sign in or reset your password instead.",
   };
 }
 
@@ -169,7 +204,7 @@ export async function updateProfile(_prev: FormState, formData: FormData): Promi
   return { status: "success", message: "Saved." };
 }
 
-export type LookupState = FormState & { order?: Order; checkedAt?: string };
+export type LookupState = FormState & { order?: Order; checkedAt?: string; sample?: boolean; notFound?: boolean };
 
 export async function lookupOrder(_prev: LookupState, formData: FormData): Promise<LookupState> {
   const values = { orderNumber: String(formData.get("orderNumber") ?? ""), email: String(formData.get("email") ?? "") };
@@ -179,11 +214,16 @@ export async function lookupOrder(_prev: LookupState, formData: FormData): Promi
       email,
     })
     .safeParse(values);
-  if (!parsed.success) return { status: "error", fieldErrors: fieldErrors(parsed.error), values };
+  if (!parsed.success) return { status: "error", message: "Please fix the highlighted fields.", fieldErrors: fieldErrors(parsed.error), values };
+  if (isSampleOrderLookup(parsed.data.orderNumber, parsed.data.email)) {
+    const now = new Date();
+    return { status: "success", order: buildSampleOrder(now), sample: true, values, checkedAt: now.toISOString() };
+  }
   try {
     const order = await findGuestOrder(parsed.data.orderNumber, parsed.data.email);
     if (!order) {
-      return { status: "error", message: "We couldn't find an order with that number and email. Check both and try again.", values };
+      // Same answer whether the number or the email is wrong, so this can't confirm which orders exist.
+      return { status: "error", message: "We couldn't find an order with that number and email.", notFound: true, values };
     }
     return { status: "success", order, values, checkedAt: new Date().toISOString() };
   } catch {
@@ -198,6 +238,12 @@ export async function demoSignIn(_prev: FormState, formData: FormData): Promise<
   try {
     await signInDemoUser(supabase, kind);
   } catch (e) {
+    if (e instanceof GuestLimitError) {
+      return {
+        status: "error",
+        message: "Guest sign-in is busy: lots of test accounts were created in the last hour. Use the demo account instead, or try again later.",
+      };
+    }
     if (!(e instanceof DemoSignInError)) console.error("[auth] demo sign-in failed:", e);
     return { status: "error", message: "Test sign-in isn't available right now. Please try again, or sign in with an account." };
   }

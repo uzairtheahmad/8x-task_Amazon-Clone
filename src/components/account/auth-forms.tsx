@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import {
   demoSignIn,
   requestPasswordReset,
@@ -20,11 +20,39 @@ const initial: FormState = { status: "idle" };
 
 function FormMessage({ state }: { state: FormState }) {
   if (!state.message) return null;
-  return <Notice tone={state.status === "success" ? "success" : "error"} title={state.message} live />;
+  return (
+    <Notice tone={state.status === "success" ? "success" : "error"} title={state.message} live>
+      {state.detail}
+    </Notice>
+  );
 }
 
+/**
+ * If the request itself fails (offline, server unreachable), stay on the form with
+ * a clear message and the non-sensitive fields kept, instead of an error page.
+ */
+function withNetworkFallback(fn: (prev: FormState, formData: FormData) => Promise<FormState>) {
+  return async (prev: FormState, formData: FormData): Promise<FormState> => {
+    try {
+      return await fn(prev, formData);
+    } catch (e) {
+      if (!(e instanceof TypeError)) throw e; // redirects and real errors carry on as usual
+      const values: Record<string, string> = {};
+      for (const key of ["name", "email"]) {
+        const v = formData.get(key);
+        if (typeof v === "string") values[key] = v;
+      }
+      return { status: "error", message: "We couldn't reach Shoplane. Check your connection and try again.", values };
+    }
+  };
+}
+
+const signInAction = withNetworkFallback(signIn);
+const signUpAction = withNetworkFallback(signUp);
+const demoSignInAction = withNetworkFallback(demoSignIn);
+
 export function SignInForm({ next }: { next: string }) {
-  const [state, action, pending] = useActionState(signIn, initial);
+  const [state, action, pending] = useActionState(signInAction, initial);
   const formRef = useFocusFirstError(state);
   return (
     <form ref={formRef} action={action} noValidate className="space-y-4">
@@ -49,7 +77,7 @@ export function SignInForm({ next }: { next: string }) {
 }
 
 export function SignUpForm({ next }: { next: string }) {
-  const [state, action, pending] = useActionState(signUp, initial);
+  const [state, action, pending] = useActionState(signUpAction, initial);
   const formRef = useFocusFirstError(state);
   if (state.status === "success") return <FormMessage state={state} />;
   return (
@@ -134,31 +162,43 @@ export function ProfileForm({ name }: { name: string }) {
  * submits the same form with a different `kind`.
  */
 export function DemoSignInOptions({ next }: { next: string }) {
-  const [state, action, pending] = useActionState(demoSignIn, initial);
+  const [state, action, pending] = useActionState(demoSignInAction, initial);
+  const [kind, setKind] = useState<"demo" | "guest">("demo");
   const formRef = useFocusFirstError(state);
+  const destination = next.startsWith("/checkout") ? "checkout" : next.startsWith("/account") ? "your account" : "where you were";
   return (
-    <form ref={formRef} action={action} className="space-y-3" aria-labelledby="demo-signin-heading">
+    <form
+      ref={formRef}
+      action={action}
+      className="space-y-3"
+      aria-labelledby="demo-signin-heading"
+      aria-describedby="demo-signin-help"
+      aria-busy={pending}
+    >
       <div className="flex items-center gap-3 text-xs font-semibold uppercase tracking-wide text-muted">
         <span className="h-px flex-1 bg-line" />
-        <span id="demo-signin-heading">Just testing?</span>
+        <span id="demo-signin-heading">Just testing? Demo sign-in</span>
         <span className="h-px flex-1 bg-line" />
       </div>
       <FormMessage state={state} />
       <input type="hidden" name="next" value={next} />
       <div className="grid gap-2 sm:grid-cols-2">
-        <button type="submit" name="kind" value="demo" className="btn-secondary w-full" disabled={pending}>
+        <button type="submit" name="kind" value="demo" className="btn-secondary w-full" disabled={pending} onClick={() => setKind("demo")}>
           <PackageIcon size={18} />
-          Demo account
+          {pending && kind === "demo" ? "Signing in…" : "Use demo account"}
         </button>
-        <button type="submit" name="kind" value="guest" className="btn-secondary w-full" disabled={pending}>
+        <button type="submit" name="kind" value="guest" className="btn-secondary w-full" disabled={pending} onClick={() => setKind("guest")}>
           <UserIcon size={18} />
-          Guest sign-in
+          {pending && kind === "guest" ? "Signing in…" : "Sign in as guest"}
         </button>
       </div>
-      <p className="text-xs text-muted" aria-live="polite">
-        {pending
-          ? "Signing you in…"
-          : "No email or password needed. The demo account comes with sample orders to track; guest sign-in creates a fresh test account for this browser."}
+      <p id="demo-signin-help" className="text-xs text-muted">
+        <span className="mr-1.5 inline-flex rounded-full bg-[#fffaeb] px-2 py-0.5 font-bold text-[#b54708]">Demo only</span>
+        No email or password needed, and your cart comes with you. The demo account is shared by everyone testing the store and
+        has sample orders to track; guest sign-in creates a fresh, private test account. Use made-up details at checkout.
+      </p>
+      <p className="sr-only" role="status">
+        {pending ? `Signing you in to the ${kind === "demo" ? "demo account" : "guest account"}, then taking you to ${destination}.` : ""}
       </p>
     </form>
   );

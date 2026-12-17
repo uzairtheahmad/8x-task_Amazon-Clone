@@ -23,6 +23,7 @@ async function SignIn({ searchParams }: { searchParams: PageProps<"/account/sign
   const sp = await searchParams;
   const next = safeNext(typeof sp.next === "string" ? sp.next : null);
   if (await getUser()) redirect(next);
+  const demo = demoSignInEnabled();
   return (
     <AuthCard
       title="Sign in"
@@ -47,11 +48,12 @@ async function SignIn({ searchParams }: { searchParams: PageProps<"/account/sign
         <div className="mb-4">
           <Notice tone="info" title="Sign in to place your order">
             Your cart is saved and will be waiting after you sign in.
+            {demo && " Just testing? Use the one-click demo sign-in below."}
           </Notice>
         </div>
       )}
       <SignInForm next={next} />
-      {demoSignInEnabled() && (
+      {demo && (
         <div className="mt-6">
           <DemoSignInOptions next={next} />
         </div>

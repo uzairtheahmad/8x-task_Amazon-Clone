@@ -6,6 +6,7 @@ import { CheckoutForm } from "@/components/checkout/checkout-form";
 import { Notice } from "@/components/ui/notice";
 import { getUser } from "@/lib/auth";
 import { getCart } from "@/lib/cart";
+import { DEMO_EMAIL, isGuestEmail } from "@/lib/demo-auth";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Checkout", robots: { index: false } };
@@ -50,8 +51,25 @@ async function Checkout() {
     name = data?.full_name ?? "";
   }
 
+  const email = user.email?.toLowerCase();
   return (
     <>
+      {email === DEMO_EMAIL && (
+        <div className="mb-6">
+          <Notice tone="info" title="You're using the shared demo account (demo only)">
+            Everyone testing Shoplane can sign in to this account and see its orders, so use a made-up name and address. Payment
+            is Stripe test mode: use card 4242 4242 4242 4242 and nothing is charged.
+          </Notice>
+        </div>
+      )}
+      {isGuestEmail(email) && (
+        <div className="mb-6">
+          <Notice tone="info" title="You're using a guest test account (demo only)">
+            Orders placed here appear in this account and can be tracked from it. Payment is Stripe test mode: use card 4242 4242
+            4242 4242 and nothing is charged.
+          </Notice>
+        </div>
+      )}
       <CheckoutForm
         lines={cart.lines.map((l) => ({
           variantId: l.variantId,
