@@ -1,0 +1,68 @@
+"use client";
+
+import { useActionState } from "react";
+import { lookupOrder, type LookupState } from "@/app/account/actions";
+import { OrderStatusBadge } from "@/components/orders/order-status";
+import { Field, TextInput } from "@/components/ui/field";
+import { Notice } from "@/components/ui/notice";
+import { formatPrice } from "@/lib/money";
+
+export function TrackOrderForm() {
+  const [state, action, pending] = useActionState<LookupState, FormData>(lookupOrder, { status: "idle" });
+  const order = state.order;
+  return (
+    <div className="space-y-6">
+      <form action={action} noValidate className="card space-y-4 p-5 sm:p-6">
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field id="orderNumber" label="Order number" error={state.fieldErrors?.orderNumber} hint="For example SL-100123">
+            <TextInput
+              id="orderNumber"
+              required
+              autoCapitalize="characters"
+              placeholder="SL-100123"
+              defaultValue={state.values?.orderNumber}
+              error={state.fieldErrors?.orderNumber}
+              hint="For example SL-100123"
+            />
+          </Field>
+          <Field id="email" label="Email used at checkout" error={state.fieldErrors?.email}>
+            <TextInput id="email" type="email" autoComplete="email" required defaultValue={state.values?.email} error={state.fieldErrors?.email} />
+          </Field>
+        </div>
+        <button type="submit" className="btn-primary" disabled={pending}>
+          {pending ? "Finding your order…" : "Find order"}
+        </button>
+      </form>
+
+      <div aria-live="polite">
+        {state.status === "error" && state.message && <Notice tone="error" title={state.message} />}
+        {order && (
+          <div className="card space-y-4 p-5 sm:p-6">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h2 className="text-lg font-bold">Order {order.orderNumber}</h2>
+              <OrderStatusBadge order={order} />
+            </div>
+            <ul className="divide-y divide-line text-sm">
+              {order.items.map((i) => (
+                <li key={i.id} className="flex justify-between gap-4 py-2">
+                  <span>
+                    {i.quantity} × {i.productName}
+                    {i.variantName && i.variantName !== "Default" ? ` (${i.variantName})` : ""}
+                  </span>
+                  <span className="font-semibold">{formatPrice(i.lineTotalCents)}</span>
+                </li>
+              ))}
+            </ul>
+            <p className="flex justify-between border-t border-line pt-3 font-bold">
+              <span>Total</span>
+              <span>{formatPrice(order.totalCents)}</span>
+            </p>
+            <p className="text-xs text-muted">
+              Shipping to {order.shippingName}, {order.shippingAddress.city}. Paid in Stripe test mode: no real charge is made.
+            </p>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,40 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { Suspense } from "react";
+import { AuthCard } from "@/components/account/auth-card";
+import { SignUpForm } from "@/components/account/auth-forms";
+import { getUser } from "@/lib/auth";
+import { safeNext } from "@/lib/safe-redirect";
+
+export const metadata: Metadata = { title: "Create an account" };
+
+export default function SignUpPage({ searchParams }: PageProps<"/account/sign-up">) {
+  return (
+    <Suspense fallback={<AuthCard title="Create an account"><div className="h-72 animate-pulse rounded-xl bg-surface" /></AuthCard>}>
+      <SignUp searchParams={searchParams} />
+    </Suspense>
+  );
+}
+
+async function SignUp({ searchParams }: { searchParams: PageProps<"/account/sign-up">["searchParams"] }) {
+  const sp = await searchParams;
+  const next = safeNext(typeof sp.next === "string" ? sp.next : null);
+  if (await getUser()) redirect(next);
+  return (
+    <AuthCard
+      title="Create an account"
+      intro="Track orders, see your order history and keep your cart across devices."
+      footer={
+        <>
+          Already have an account?{" "}
+          <Link href="/account/sign-in" className="link">
+            Sign in
+          </Link>
+        </>
+      }
+    >
+      <SignUpForm next={next} />
+    </AuthCard>
+  );
+}

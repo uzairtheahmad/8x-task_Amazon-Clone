@@ -1,26 +1,81 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/* Design tokens taken from the Figma storefront design. */
+@theme {
+  --color-brand: #008ecc;
+  --color-brand-dark: #00699a;
+  --color-brand-soft: #e6f4fa;
+  --color-ink: #222222;
+  --color-muted: #5c5c5c;
+  --color-line: #ededed;
+  --color-surface: #f5f5f5;
+  --color-sky: #f3f9fb;
+  --color-save: #1e7f34;
+  --color-navy: #212844;
+  --color-danger: #b42318;
+  --color-danger-soft: #fef3f2;
+  --color-success-soft: #ecfdf3;
+  --font-sans: var(--font-mulish), ui-sans-serif, system-ui, sans-serif;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  -webkit-text-size-adjust: 100%;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: #fff;
+  color: var(--color-ink);
+}
+
+/* Keyboard focus is always visible. */
+:focus-visible {
+  outline: 2px solid var(--color-brand);
+  outline-offset: 2px;
+}
+
+/* Shared component classes (Tailwind 4 @utility so they can be composed with @apply). */
+@utility container-page {
+  @apply mx-auto w-full max-w-[1200px] px-4 sm:px-6;
+}
+@utility btn {
+  @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-5 text-sm font-bold transition-colors disabled:cursor-not-allowed disabled:opacity-60;
+}
+@utility btn-primary {
+  @apply btn bg-brand text-white hover:bg-brand-dark;
+}
+@utility btn-secondary {
+  @apply btn border border-line bg-white text-ink hover:border-brand hover:text-brand;
+}
+@utility btn-ghost {
+  @apply btn px-3 text-brand hover:bg-brand-soft;
+}
+@utility input {
+  @apply min-h-11 w-full rounded-lg border border-line bg-white px-3 text-base text-ink placeholder:text-muted/70 focus:border-brand focus:outline-none focus-visible:outline-2 focus-visible:outline-brand aria-[invalid=true]:border-danger sm:text-sm;
+}
+@utility label {
+  @apply mb-1.5 block text-sm font-semibold text-ink;
+}
+@utility card {
+  @apply rounded-2xl border border-line bg-white;
+}
+@utility link {
+  @apply font-semibold text-brand underline-offset-2 hover:underline;
+}
+
+/* Hide scrollbars on horizontal scrollers while keeping them scrollable. */
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
 }
