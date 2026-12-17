@@ -4,13 +4,15 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { signOut } from "@/app/account/actions";
 import { ProfileForm } from "@/components/account/auth-forms";
-import { PackageIcon } from "@/components/icons";
+import { ChevronRight, PackageIcon, TruckIcon } from "@/components/icons";
 import { formatDate } from "@/components/orders/order-details";
 import { OrderStatusBadge } from "@/components/orders/order-status";
 import { Notice } from "@/components/ui/notice";
 import { getUser } from "@/lib/auth";
+import { DEMO_EMAIL, isGuestEmail } from "@/lib/demo-auth";
 import { formatPrice } from "@/lib/money";
 import { listMyOrders } from "@/lib/orders";
+import { buildTracking } from "@/lib/tracking";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Your account", robots: { index: false } };
@@ -28,6 +30,7 @@ export default function AccountPage({ searchParams }: PageProps<"/account">) {
 async function Account({ searchParams }: { searchParams: PageProps<"/account">["searchParams"] }) {
   const user = await getUser();
   if (!user) redirect("/account/sign-in?next=/account");
+  const isTestAccount = user.email === DEMO_EMAIL || isGuestEmail(user.email);
   const { notice } = await searchParams;
 
   const supabase = await createClient();
@@ -39,6 +42,8 @@ async function Account({ searchParams }: { searchParams: PageProps<"/account">["
     ),
   ]);
   const orders = ordersResult.orders;
+  // After the request-time reads above, so this is the time of the request.
+  const now = new Date();
 
   return (
     <div className="space-y-8">
@@ -59,11 +64,17 @@ async function Account({ searchParams }: { searchParams: PageProps<"/account">["
       <section aria-labelledby="profile-heading" className="card p-5 sm:p-6">
         <h2 id="profile-heading" className="mb-4 text-lg font-bold">Profile</h2>
         <ProfileForm name={profile?.full_name ?? ""} />
-        <p className="mt-4 text-sm">
-          <Link href="/account/forgot-password" className="link">
-            Change password
-          </Link>
-        </p>
+        {isTestAccount ? (
+          <p className="mt-4 text-sm text-muted">
+            You&apos;re using a one-click test account, so there&apos;s no password to manage.
+          </p>
+        ) : (
+          <p className="mt-4 text-sm">
+            <Link href="/account/forgot-password" className="link">
+              Change password
+            </Link>
+          </p>
+        )}
       </section>
 
       <section aria-labelledby="orders-heading">
@@ -81,11 +92,13 @@ async function Account({ searchParams }: { searchParams: PageProps<"/account">["
           </div>
         ) : (
           <ul className="space-y-3">
-            {orders.map((o) => (
-              <li key={o.id}>
+            {orders.map((o, index) => {
+              const t = buildTracking(o, now);
+              return (
+              <li key={o.id} className="animate-fade-up" style={{ animationDelay: `${Math.min(index, 8) * 50}ms` }}>
                 <Link
                   href={`/account/orders/${o.orderNumber}`}
-                  className="card flex flex-wrap items-center gap-x-6 gap-y-2 p-4 hover:border-brand sm:p-5"
+                  className="card group flex flex-wrap items-center gap-x-6 gap-y-2 p-4 transition hover:-translate-y-0.5 hover:border-brand hover:shadow-md sm:p-5"
                 >
                   <span className="min-w-32">
                     <span className="block text-xs text-muted">Order</span>
@@ -99,9 +112,23 @@ async function Account({ searchParams }: { searchParams: PageProps<"/account">["
                     <OrderStatusBadge order={o} />
                     <span className="font-bold">{formatPrice(o.totalCents)}</span>
                   </span>
+                  {t.kind === "journey" && (
+                    <span className="flex w-full items-center gap-2 border-t border-line pt-3 text-sm">
+                      <TruckIcon size={18} className="text-brand" />
+                      <span className="font-semibold">{t.stages[t.currentIndex].label}</span>
+                      <span className="hidden h-1.5 flex-1 overflow-hidden rounded-full bg-surface sm:block" aria-hidden="true">
+                        <span className="block h-full rounded-full bg-brand" style={{ width: `${Math.round(t.progress * 100)}%` }} />
+                      </span>
+                      <span className="ml-auto inline-flex items-center gap-1 font-semibold text-brand sm:ml-0">
+                        Track order
+                        <ChevronRight size={16} className="transition-transform group-hover:translate-x-0.5" />
+                      </span>
+                    </span>
+                  )}
                 </Link>
               </li>
-            ))}
+              );
+            })}
           </ul>
         )}
       </section>

@@ -14,8 +14,10 @@ Shoplane is an original demo shop built with **Next.js 16 (App Router)**, **Supa
 | Cart | Guests: an httpOnly cookie. Signed-in customers: the `cart_items` table, with the guest cart merged in on sign-in. Persists across reloads. Live repricing on every view; lines whose stock changed are flagged and block checkout. Update, remove, empty state, and clearly labelled estimates |
 | Checkout | Server action validates the address, **re-prices the cart on the server**, creates a `pending_payment` order and reserves stock, then creates a Stripe Checkout Session from server prices (30-minute expiry, idempotency key) and checks Stripe's total against the order's |
 | Outcomes | Success page (paid / still processing / failed / cancelled), cancelled page (expires the session, cancels the order, returns stock), and a webhook that keeps order state right even if the browser never returns |
-| Accounts | Supabase Auth: sign up (with email confirmation), sign in, sign out, forgot and reset password, profile name, order history and order detail |
-| Guests | Guest checkout, plus **Track your order** (order number + checkout email) |
+| Accounts | Supabase Auth: sign up (with email confirmation), sign in, sign out, forgot and reset password, profile name, order history and order detail. **Placing an order requires signing in**; the cart is kept and merged on sign-in |
+| Test sign-in | One-click **Demo account** (comes with sample orders at different delivery stages) and **Guest sign-in** (a fresh throwaway account), so testers never create a real account. See [Demo and guest sign-in](#demo-and-guest-sign-in) |
+| Order tracking | A page per order with the order number, items, delivery address, estimated arrival and current status, a 7-stage timeline (placed → confirmed → packing → dispatched → in transit → out for delivery → delivered) with timestamps, and an animated van driving the route. Clearly labelled **Simulated**: there's no carrier integration, so progress is estimated from the payment time and delivery method, and moves on by itself. Also shown in order history, on the order confirmation and in **Track your order** (order number + email, for older guest orders) |
+| Motion | Page cross-fades (React `<ViewTransition>`), content fade-ins, cart badge pop, menu drawer slide, button press feedback, and a hover state plus pointer cursor on every clickable element. `prefers-reduced-motion` turns movement off (the van jumps straight to its stop) |
 | Security | RLS on every table; the secret Supabase key and Stripe keys are used only in server-only modules; customer-facing errors are generic, with details logged on the server |
 
 ## 1. Prerequisites
@@ -44,6 +46,7 @@ Fill in `.env.local`. It is gitignored; never commit real keys.
 | `SUPABASE_SECRET_KEY` | **Server only.** Creates and updates orders and reserves stock | Supabase → API Keys → Secret key (`sb_secret_…`) |
 | `STRIPE_SECRET_KEY` | **Server only** | Stripe Dashboard (test mode) → Developers → API keys (`sk_test_…`) |
 | `STRIPE_WEBHOOK_SECRET` | **Server only.** Verifies webhook signatures | `stripe listen` output, or the endpoint's signing secret (`whsec_…`) |
+| `DEMO_SIGN_IN` | Optional. `true`/`false` turns the one-click demo and guest sign-in on or off | Defaults to **on** in development and **off** in production |
 
 `SUPABASE_SECRET_KEY` and the Stripe keys are read only through `src/lib/env.ts`, which imports `server-only`; a client bundle that imported it would fail to build. If a key is missing, checkout shows a friendly "payment setup is incomplete" message and the server logs which variable is missing.
 
@@ -122,6 +125,15 @@ npm run build      # needs the database migrated and seeded: pages are prerender
 npm start
 ```
 
+### Demo and guest sign-in
+
+Checkout requires an account. So that nobody needs a real account or inbox to test, the sign-in and sign-up pages offer two one-click options (shown only when `DEMO_SIGN_IN` is on):
+
+- **Demo account**: a shared account, `shoplane.demo@example.com`. On first use the server adds four sample orders placed at different times, so you can open tracking at *Preparing and packing*, *In transit*, *Out for delivery* and *Delivered* straight away. They are marked paid without Stripe and reserve no stock.
+- **Guest sign-in**: creates a fresh account (`guest.<random>@guest.example.com`) for this browser only.
+
+Both are real Supabase users, so RLS, carts and order history behave exactly as for customers. The server creates them with the secret key and signs the browser in by issuing and immediately redeeming a one-time magic-link token: there is no password, and nothing secret is in the repository or the browser. Turn it off for a real store with `DEMO_SIGN_IN=false` (it's already off in production builds unless you set `true`).
+
 ## 7. Testing the customer journeys
 
 Stripe test cards (any future expiry, any CVC, any postcode):
@@ -136,12 +148,13 @@ Stripe test cards (any future expiry, any CVC, any postcode):
 2. **Search:** Search `headph` (prefix match), filter by brand and price, sort by price, clear filters. Search `zzzz` to see the no-results state.
 3. **Product:** Open *Stride Runner Sneakers*: size US 11 is sold out and disabled. *Lumio C55* is fully out of stock, and *Kairo X1 Lite* shows low stock.
 4. **Cart:** Add items, reload (the cart persists), change quantities, remove an item, empty the cart.
-5. **Checkout:** Fill in the form, switch delivery to Express and watch the total update, then pay with `4242…`.
+5. **Checkout:** Signed out, the cart's button reads *Sign in to check out* and leads to sign-in. Use **Guest sign-in**: you return to checkout with your cart and email filled in. Switch delivery to Express and watch the total update, then pay with `4242…`.
 6. **Saved order:** The success page shows the order as **Paid (test mode)**. In Supabase → Table editor → `orders`, `status = paid` and `payment_status = paid`. Variant stock is reduced.
 7. **Cancel:** Start checkout, click back on Stripe's page. The cancelled page shows, the order is `cancelled`, the stock is returned and the cart is unchanged.
 8. **Accounts:** Sign up, confirm the email, then sign in; the guest cart merges into your account. Check out, then see the order under **Your account**. Sign out, and use **Forgot password**.
-9. **Guest lookup:** Check out signed out, then use **Track your order** with the order number and email.
-10. **Layouts:** Check at desktop (≥1024px), tablet (768px) and mobile (375px) widths.
+9. **Order tracking:** Sign in with **Demo account** and open each order under **Your account**: the van drives to the current stage, the timeline highlights it, and upcoming stages show expected times. A newly paid order starts at *Order confirmed*. **Track your order** does the same lookup by order number and email.
+10. **Motion and hover:** Hover over buttons, chips, cards and links; navigate between pages. Turn on your OS "reduce motion" setting and reload a tracking page: nothing animates and the van sits at its stop.
+11. **Layouts:** Check at desktop (≥1024px), tablet (768px) and mobile (375px) widths.
 
 ## Project structure
 
@@ -172,3 +185,5 @@ supabase/migrations, supabase/seed.sql
 - **Order emails:** the app sends no order confirmation emails of its own. Customers see the confirmation page, their account history or Track your order.
 - **Product images** are Unsplash photos used as placeholders.
 - **Fulfilment, refunds and admin screens** are out of scope. The `fulfilled` and `refunded` statuses exist in the schema for future use.
+- **Delivery tracking is simulated.** There's no carrier connection; stages and times are estimated from the payment time and delivery method (`src/lib/tracking.ts`) and labelled *Simulated* in the UI. Replace `buildTracking` with carrier events to make it live.
+- **Demo and guest accounts** are real Supabase users and aren't cleaned up automatically. Delete old `guest.*@guest.example.com` users from Supabase → Authentication when you like.

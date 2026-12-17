@@ -32,6 +32,8 @@ async function Checkout() {
       </Notice>
     );
   }
+  // Orders are placed from an account (a demo or guest test sign-in works too).
+  if (!user) redirect("/account/sign-in?next=/checkout");
   if (cart.lines.length === 0) redirect("/cart");
   if (cart.hasIssues) {
     return (
@@ -50,15 +52,6 @@ async function Checkout() {
 
   return (
     <>
-      {!user && (
-        <p className="mb-6 rounded-xl bg-sky px-4 py-3 text-sm">
-          Checking out as a guest.{" "}
-          <Link href="/account/sign-in?next=/checkout" className="link">
-            Sign in
-          </Link>{" "}
-          to save this order to your account.
-        </p>
-      )}
       <CheckoutForm
         lines={cart.lines.map((l) => ({
           variantId: l.variantId,

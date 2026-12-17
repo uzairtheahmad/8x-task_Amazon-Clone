@@ -5,6 +5,7 @@ import { CartLineRow } from "@/components/cart/cart-line";
 import { OrderSummary } from "@/components/cart/order-summary";
 import { CartIcon, LockIcon } from "@/components/icons";
 import { Notice } from "@/components/ui/notice";
+import { getUser } from "@/lib/auth";
 import { getCart } from "@/lib/cart";
 import { formatPrice } from "@/lib/money";
 import { FREE_SHIPPING_THRESHOLD_CENTS, SHIPPING_METHODS, shippingCents } from "@/lib/shipping";
@@ -36,9 +37,9 @@ function CartSkeleton() {
 }
 
 async function CartContents() {
-  let cart;
+  let cart, user;
   try {
-    cart = await getCart();
+    [cart, user] = await Promise.all([getCart(), getUser()]);
   } catch {
     return (
       <Notice tone="error" title="We couldn't load your cart">
@@ -116,10 +117,17 @@ async function CartContents() {
               Fix cart issues to check out
             </button>
           ) : (
-            <Link href="/checkout" className="btn-primary w-full">
-              <LockIcon size={18} />
-              Proceed to checkout
-            </Link>
+            <>
+              <Link href="/checkout" className="btn-primary w-full">
+                <LockIcon size={18} />
+                {user ? "Proceed to checkout" : "Sign in to check out"}
+              </Link>
+              {!user && (
+                <p className="mt-2 text-center text-xs text-muted">
+                  Orders are placed from an account. Testing? Use the one-click demo or guest sign-in.
+                </p>
+              )}
+            </>
           )}
         </OrderSummary>
       </aside>

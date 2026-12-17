@@ -43,6 +43,8 @@ export async function updateSession(request: NextRequest) {
 const PUBLIC_ACCOUNT_PAGES = ["/account/sign-in", "/account/sign-up", "/account/forgot-password"];
 
 function isPrivateAccountPath(pathname: string) {
+  // Placing an order requires an account (checkout/success and /cancelled stay open).
+  if (pathname === "/checkout") return true;
   if (pathname !== "/account" && !pathname.startsWith("/account/")) return false;
   // reset-password needs the session from the email link, which /auth/confirm sets first.
   return !PUBLIC_ACCOUNT_PAGES.some((p) => pathname === p || pathname.startsWith(`${p}/`));

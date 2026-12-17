@@ -21,14 +21,14 @@ export function Notice({
   const iconColor = { info: "text-brand", success: "text-save", error: "text-danger" }[tone];
   return (
     <div
-      className={`flex gap-3 rounded-xl border p-4 text-sm ${styles}`}
+      className={`flex gap-3 rounded-xl border p-4 text-sm ${live ? "animate-fade-up" : ""} ${styles}`}
       role={live ? (tone === "error" ? "alert" : "status") : undefined}
       tabIndex={live && tone === "error" ? -1 : undefined}
     >
       <Icon className={`mt-0.5 shrink-0 ${iconColor}`} />
       <div className="min-w-0 space-y-1">
         {title && <p className="font-bold">{title}</p>}
-        {children && <div className="text-muted [&_a]:font-semibold [&_a]:text-brand">{children}</div>}
+        {children && <div className="text-muted [&_a]:font-semibold [&_a]:text-brand [&_a]:underline-offset-2 [&_a:hover]:text-brand-dark [&_a:hover]:underline">{children}</div>}
       </div>
     </div>
   );

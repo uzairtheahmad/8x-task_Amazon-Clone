@@ -94,9 +94,9 @@ export function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
               onClick={() => go(i)}
               aria-label={`Show slide ${i + 1}`}
               aria-current={i === index ? "true" : undefined}
-              className="flex h-6 min-w-6 items-center justify-center"
+              className="group flex h-6 min-w-6 items-center justify-center"
             >
-              <span className={`block h-1.5 rounded-full transition-all ${i === index ? "w-6 bg-white" : "w-1.5 bg-white/60"}`} />
+              <span className={`block h-1.5 rounded-full transition-all duration-300 ${i === index ? "w-6 bg-white" : "w-1.5 bg-white/60 group-hover:w-3 group-hover:bg-white"}`} />
             </button>
           ))}
         </div>

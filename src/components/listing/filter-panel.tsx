@@ -14,7 +14,7 @@ export function FilterPanel({ activeCount, children }: { activeCount: number; ch
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
         aria-controls={id}
-        className="flex min-h-12 w-full items-center gap-2 px-4 font-bold lg:hidden"
+        className="flex min-h-12 w-full items-center gap-2 rounded-2xl px-4 font-bold hover:bg-sky lg:hidden"
       >
         <FilterIcon className="text-brand" />
         Filters
@@ -23,7 +23,7 @@ export function FilterPanel({ activeCount, children }: { activeCount: number; ch
         )}
         <span className="ml-auto text-sm font-semibold text-brand">{open ? "Hide" : "Show"}</span>
       </button>
-      <div id={id} className={`${open ? "block" : "hidden"} border-t border-line p-4 lg:block lg:border-0 lg:p-0`}>
+      <div id={id} className={`${open ? "block animate-fade-in" : "hidden"} border-t border-line p-4 lg:block lg:border-0 lg:p-0`}>
         {children}
       </div>
     </div>

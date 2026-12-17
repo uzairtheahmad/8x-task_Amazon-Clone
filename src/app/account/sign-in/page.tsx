@@ -3,9 +3,10 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { AuthCard } from "@/components/account/auth-card";
-import { SignInForm } from "@/components/account/auth-forms";
+import { DemoSignInOptions, SignInForm } from "@/components/account/auth-forms";
 import { Notice } from "@/components/ui/notice";
 import { getUser } from "@/lib/auth";
+import { demoSignInEnabled } from "@/lib/demo-auth";
 import { safeNext } from "@/lib/safe-redirect";
 
 export const metadata: Metadata = { title: "Sign in" };
@@ -42,7 +43,19 @@ async function SignIn({ searchParams }: { searchParams: PageProps<"/account/sign
           </Notice>
         </div>
       )}
+      {next.startsWith("/checkout") && (
+        <div className="mb-4">
+          <Notice tone="info" title="Sign in to place your order">
+            Your cart is saved and will be waiting after you sign in.
+          </Notice>
+        </div>
+      )}
       <SignInForm next={next} />
+      {demoSignInEnabled() && (
+        <div className="mt-6">
+          <DemoSignInOptions next={next} />
+        </div>
+      )}
     </AuthCard>
   );
 }

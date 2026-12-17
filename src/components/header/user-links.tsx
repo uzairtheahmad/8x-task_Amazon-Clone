@@ -41,7 +41,10 @@ export function CartLinkView({ count }: { count: number | null }) {
       <span className="relative">
         <CartIcon size={22} className="text-brand" />
         {count !== null && count > 0 && (
-          <span className="absolute -top-2 -right-2.5 flex min-w-5 items-center justify-center rounded-full bg-brand px-1 text-[11px] leading-5 font-bold text-white">
+          <span
+            key={count}
+            className="absolute -top-2 -right-2.5 flex min-w-5 animate-pop items-center justify-center rounded-full bg-brand px-1 text-[11px] leading-5 font-bold text-white"
+          >
             {count > 99 ? "99+" : count}
           </span>
         )}

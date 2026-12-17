@@ -93,7 +93,7 @@ export function CategoryNav({ departments }: { departments: Department[] }) {
       {current && (
         <div
           id={menuId}
-          className="absolute top-full z-40 w-60 rounded-xl border border-line bg-white p-2 shadow-xl"
+          className="absolute top-full z-40 w-60 animate-fade-up rounded-xl border border-line bg-white p-2 shadow-xl [animation-duration:200ms]"
           style={{ left }}
         >
           <p className="px-3 pt-1 pb-2 text-xs font-bold tracking-wide text-muted uppercase">{current.name}</p>
@@ -107,7 +107,7 @@ export function CategoryNav({ departments }: { departments: Department[] }) {
               <li key={c.id}>
                 <Link
                   href={`/c/${c.slug}`}
-                  className="block rounded-lg px-3 py-2.5 text-sm text-ink hover:bg-sky"
+                  className="block rounded-lg px-3 py-2.5 text-sm text-ink transition-colors hover:bg-sky hover:text-brand"
                   aria-current={c.slug === activeSlug ? "page" : undefined}
                 >
                   {c.name}
@@ -128,7 +128,7 @@ export function CategoryNavFallback({ departments }: { departments: Department[]
         <li key={d.id} className="shrink-0">
           <Link
             href={`/c/${d.slug}`}
-            className="inline-flex min-h-10 items-center rounded-full bg-sky px-4 text-[13px] font-semibold whitespace-nowrap"
+            className="inline-flex min-h-10 items-center rounded-full bg-sky px-4 text-[13px] font-semibold whitespace-nowrap transition-colors hover:bg-brand-soft hover:text-brand"
           >
             {d.name}
           </Link>

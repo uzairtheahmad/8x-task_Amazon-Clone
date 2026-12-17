@@ -9,7 +9,7 @@ export default function TrackOrderPage() {
     <div className="container-page max-w-3xl py-10">
       <h1 className="text-2xl font-extrabold sm:text-3xl">Track your order</h1>
       <p className="mt-2 mb-6 text-muted">
-        Checked out as a guest? Enter your order number and the email you used. Signed-in customers can see every order in{" "}
+        Enter your order number and the email you used at checkout to see where your parcel is. Signed-in customers can track every order from{" "}
         <Link href="/account" className="link">
           your account
         </Link>

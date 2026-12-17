@@ -27,6 +27,11 @@ export async function startCheckout(_prev: CheckoutState, formData: FormData): P
   }
   const input = parsed.data;
 
+  const user = await getUser();
+  if (!user) {
+    return { status: "error", message: "Please sign in to place your order. Your cart is saved.", values };
+  }
+
   const missing = missingCheckoutConfig();
   if (missing.length > 0) {
     console.error("[checkout] not configured:", missing.join(", "));
@@ -55,12 +60,12 @@ export async function startCheckout(_prev: CheckoutState, formData: FormData): P
     };
   }
 
-  const user = await getUser();
   let order;
   try {
     order = await createPendingOrder({
-      userId: user?.id ?? null,
-      email: input.email,
+      userId: user.id,
+      // Orders belong to the signed-in account, so use its email, not the form's.
+      email: user.email ?? input.email,
       name: input.name,
       phone: input.phone,
       address: {
@@ -90,7 +95,7 @@ export async function startCheckout(_prev: CheckoutState, formData: FormData): P
         // Charge in USD exactly as the order was priced; no local-currency conversion.
         adaptive_pricing: { enabled: false },
         client_reference_id: order.id,
-        customer_email: input.email,
+        customer_email: user.email ?? input.email,
         line_items: cart.lines
           .filter((l) => l.quantity > 0)
           .map((l) => ({

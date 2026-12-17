@@ -52,9 +52,9 @@ export function ScrollRow({ children, label }: { children: ReactNode; label: str
               aria-label={`Show page ${i + 1} of ${pages}`}
               aria-current={i === page ? "true" : undefined}
               onClick={() => ref.current?.scrollTo({ left: i * ref.current.clientWidth, behavior: "smooth" })}
-              className="flex h-6 min-w-6 items-center justify-center"
+              className="group flex h-6 min-w-6 items-center justify-center"
             >
-              <span className={`block h-1.5 rounded-full transition-all ${i === page ? "w-6 bg-brand" : "w-1.5 bg-line"}`} />
+              <span className={`block h-1.5 rounded-full transition-all ${i === page ? "w-6 bg-brand" : "w-1.5 bg-line group-hover:w-3 group-hover:bg-brand/60"}`} />
             </button>
           ))}
         </div>

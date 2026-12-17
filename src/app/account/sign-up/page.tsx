@@ -3,8 +3,9 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { AuthCard } from "@/components/account/auth-card";
-import { SignUpForm } from "@/components/account/auth-forms";
+import { DemoSignInOptions, SignUpForm } from "@/components/account/auth-forms";
 import { getUser } from "@/lib/auth";
+import { demoSignInEnabled } from "@/lib/demo-auth";
 import { safeNext } from "@/lib/safe-redirect";
 
 export const metadata: Metadata = { title: "Create an account" };
@@ -28,13 +29,18 @@ async function SignUp({ searchParams }: { searchParams: PageProps<"/account/sign
       footer={
         <>
           Already have an account?{" "}
-          <Link href="/account/sign-in" className="link">
+          <Link href={`/account/sign-in${next !== "/account" ? `?next=${encodeURIComponent(next)}` : ""}`} className="link">
             Sign in
           </Link>
         </>
       }
     >
       <SignUpForm next={next} />
+      {demoSignInEnabled() && (
+        <div className="mt-6">
+          <DemoSignInOptions next={next} />
+        </div>
+      )}
     </AuthCard>
   );
 }

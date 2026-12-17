@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { refresh } from "next/cache";
 import { z } from "zod";
 import { mergeGuestCartInto } from "@/lib/cart";
+import { DemoSignInError, signInDemoUser } from "@/lib/demo-auth";
 import { siteUrl } from "@/lib/env";
 import { findGuestOrder, type Order } from "@/lib/orders";
 import { safeNext } from "@/lib/safe-redirect";
@@ -165,7 +166,7 @@ export async function updateProfile(_prev: FormState, formData: FormData): Promi
   return { status: "success", message: "Saved." };
 }
 
-export type LookupState = FormState & { order?: Order };
+export type LookupState = FormState & { order?: Order; checkedAt?: string };
 
 export async function lookupOrder(_prev: LookupState, formData: FormData): Promise<LookupState> {
   const values = { orderNumber: String(formData.get("orderNumber") ?? ""), email: String(formData.get("email") ?? "") };
@@ -181,8 +182,22 @@ export async function lookupOrder(_prev: LookupState, formData: FormData): Promi
     if (!order) {
       return { status: "error", message: "We couldn't find an order with that number and email. Check both and try again.", values };
     }
-    return { status: "success", order, values };
+    return { status: "success", order, values, checkedAt: new Date().toISOString() };
   } catch {
     return { status: "error", message: "Order lookup is unavailable right now. Please try again later.", values };
   }
+}
+
+/** One-click sign-in to the shared demo account or a throwaway guest account (testing only). */
+export async function demoSignIn(_prev: FormState, formData: FormData): Promise<FormState> {
+  const kind = formData.get("kind") === "guest" ? "guest" : "demo";
+  const supabase = await createClient();
+  try {
+    await signInDemoUser(supabase, kind);
+  } catch (e) {
+    if (!(e instanceof DemoSignInError)) console.error("[auth] demo sign-in failed:", e);
+    return { status: "error", message: "Test sign-in isn't available right now. Please try again, or sign in with an account." };
+  }
+  await mergeGuestCartInto(supabase);
+  redirect(safeNext(formData.get("next")));
 }

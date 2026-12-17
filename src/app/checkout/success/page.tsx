@@ -74,14 +74,15 @@ async function Confirmation({ searchParams }: { searchParams: PageProps<"/checko
       <OrderDetails order={order} />
 
       <div className="flex flex-wrap justify-center gap-3">
-        <Link href="/" className="btn-primary">
+        {user ? (
+          <Link href={`/account/orders/${order.orderNumber}`} className="btn-primary">
+            Track your order
+          </Link>
+        ) : null}
+        <Link href="/" className={user ? "btn-secondary" : "btn-primary"}>
           Continue shopping
         </Link>
-        {user ? (
-          <Link href="/account" className="btn-secondary">
-            View your orders
-          </Link>
-        ) : (
+        {user ? null : (
           <Link href="/orders/track" className="btn-secondary">
             Track this order later
           </Link>

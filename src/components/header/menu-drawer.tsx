@@ -27,7 +27,7 @@ export function MenuDrawer({ departments }: { departments: Department[] }) {
           // Close on backdrop click, or when a link inside is followed.
           if (e.target === dialog.current || (e.target as HTMLElement).closest("a")) dialog.current?.close();
         }}
-        className="m-0 h-dvh max-h-none w-[min(22rem,88vw)] max-w-none bg-white p-0 shadow-2xl backdrop:bg-black/40"
+        className="m-0 h-dvh max-h-none w-[min(22rem,88vw)] max-w-none bg-white p-0 shadow-2xl backdrop:bg-black/40 open:animate-slide-in-left open:backdrop:animate-fade-in"
       >
         <div className="flex items-center justify-between border-b border-line px-5 py-4">
           <p className="text-lg font-extrabold text-brand">Shop by department</p>

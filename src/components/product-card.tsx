@@ -10,7 +10,7 @@ export function ProductCard({ product, priority = false }: { product: ProductSum
   const off = discountPercent(product.priceCents, product.compareAtCents);
   const saving = product.compareAtCents ? product.compareAtCents - product.priceCents : 0;
   return (
-    <article className="group relative flex h-full flex-col overflow-hidden rounded-2xl border border-line bg-white transition hover:border-brand hover:shadow-[0_10px_30px_-12px_rgba(0,142,204,0.45)] focus-within:border-brand">
+    <article className="group relative flex h-full flex-col overflow-hidden rounded-2xl border border-line bg-white transition duration-200 hover:-translate-y-1 hover:border-brand hover:shadow-[0_10px_30px_-12px_rgba(0,142,204,0.45)] focus-within:border-brand">
       <div className="relative aspect-[4/3.4] bg-surface">
         {product.imageUrl && (
           <Image
@@ -34,7 +34,7 @@ export function ProductCard({ product, priority = false }: { product: ProductSum
         )}
       </div>
       <div className="flex flex-1 flex-col p-3 sm:p-4">
-        <h3 className="line-clamp-2 text-sm font-semibold text-ink">
+        <h3 className="line-clamp-2 text-sm font-semibold text-ink transition-colors group-hover:text-brand">
           <Link href={`/p/${product.slug}`} className="after:absolute after:inset-0 focus:outline-none">
             {product.name}
           </Link>

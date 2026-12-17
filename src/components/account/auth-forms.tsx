@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useActionState } from "react";
 import {
+  demoSignIn,
   requestPasswordReset,
   signIn,
   signUp,
@@ -11,6 +12,7 @@ import {
   type FormState,
 } from "@/app/account/actions";
 import { Field, TextInput } from "@/components/ui/field";
+import { PackageIcon, UserIcon } from "@/components/icons";
 import { Notice } from "@/components/ui/notice";
 import { useFocusFirstError } from "@/hooks/use-focus-first-error";
 
@@ -122,6 +124,41 @@ export function ProfileForm({ name }: { name: string }) {
       <p aria-live="polite" className="w-full text-sm font-semibold">
         {state.status === "success" && <span className="text-save">{state.message}</span>}
         {state.status === "error" && state.message && <span className="text-danger">{state.message}</span>}
+      </p>
+    </form>
+  );
+}
+
+/**
+ * One-click test sign-in (shown only when demo sign-in is enabled). Each button
+ * submits the same form with a different `kind`.
+ */
+export function DemoSignInOptions({ next }: { next: string }) {
+  const [state, action, pending] = useActionState(demoSignIn, initial);
+  const formRef = useFocusFirstError(state);
+  return (
+    <form ref={formRef} action={action} className="space-y-3" aria-labelledby="demo-signin-heading">
+      <div className="flex items-center gap-3 text-xs font-semibold uppercase tracking-wide text-muted">
+        <span className="h-px flex-1 bg-line" />
+        <span id="demo-signin-heading">Just testing?</span>
+        <span className="h-px flex-1 bg-line" />
+      </div>
+      <FormMessage state={state} />
+      <input type="hidden" name="next" value={next} />
+      <div className="grid gap-2 sm:grid-cols-2">
+        <button type="submit" name="kind" value="demo" className="btn-secondary w-full" disabled={pending}>
+          <PackageIcon size={18} />
+          Demo account
+        </button>
+        <button type="submit" name="kind" value="guest" className="btn-secondary w-full" disabled={pending}>
+          <UserIcon size={18} />
+          Guest sign-in
+        </button>
+      </div>
+      <p className="text-xs text-muted" aria-live="polite">
+        {pending
+          ? "Signing you in…"
+          : "No email or password needed. The demo account comes with sample orders to track; guest sign-in creates a fresh test account for this browser."}
       </p>
     </form>
   );
