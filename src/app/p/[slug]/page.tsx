@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { Suspense } from "react";
 import { Breadcrumbs } from "@/components/breadcrumbs";
 import { PackageIcon, TruckIcon } from "@/components/icons";
 import { Price } from "@/components/price";
@@ -35,7 +36,32 @@ export async function generateMetadata({ params }: PageProps<"/p/[slug]">): Prom
   };
 }
 
-export default async function ProductPage({ params }: PageProps<"/p/[slug]">) {
+export default function ProductPage({ params }: PageProps<"/p/[slug]">) {
+  return (
+    <Suspense fallback={<ProductSkeleton />}>
+      <Product params={params} />
+    </Suspense>
+  );
+}
+
+function ProductSkeleton() {
+  return (
+    <div className="container-page py-6" aria-busy="true" aria-label="Loading product">
+      <div className="mb-4 h-5 w-64 animate-pulse rounded bg-surface" />
+      <div className="grid gap-8 lg:grid-cols-2 lg:gap-12">
+        <div className="aspect-square animate-pulse rounded-2xl bg-surface" />
+        <div className="space-y-4">
+          <div className="h-8 w-3/4 animate-pulse rounded bg-surface" />
+          <div className="h-6 w-40 animate-pulse rounded bg-surface" />
+          <div className="h-24 animate-pulse rounded bg-surface" />
+          <div className="h-12 w-60 animate-pulse rounded bg-surface" />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+async function Product({ params }: { params: PageProps<"/p/[slug]">["params"] }) {
   const product = await load((await params).slug);
   if (!product) notFound();
   const related = await getRelatedProducts(product);

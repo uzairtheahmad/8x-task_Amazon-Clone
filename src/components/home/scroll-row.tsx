@@ -44,7 +44,7 @@ export function ScrollRow({ children, label }: { children: ReactNode; label: str
         ))}
       </ul>
       {pages > 1 && (
-        <div className="mt-4 flex justify-center gap-1.5">
+        <div className="mt-4 flex justify-center">
           {Array.from({ length: pages }, (_, i) => (
             <button
               key={i}
@@ -52,7 +52,7 @@ export function ScrollRow({ children, label }: { children: ReactNode; label: str
               aria-label={`Show page ${i + 1} of ${pages}`}
               aria-current={i === page ? "true" : undefined}
               onClick={() => ref.current?.scrollTo({ left: i * ref.current.clientWidth, behavior: "smooth" })}
-              className="flex h-6 items-center"
+              className="flex h-6 min-w-6 items-center justify-center"
             >
               <span className={`block h-1.5 rounded-full transition-all ${i === page ? "w-6 bg-brand" : "w-1.5 bg-line"}`} />
             </button>

@@ -12,6 +12,7 @@ import {
 } from "@/app/account/actions";
 import { Field, TextInput } from "@/components/ui/field";
 import { Notice } from "@/components/ui/notice";
+import { useFocusFirstError } from "@/hooks/use-focus-first-error";
 
 const initial: FormState = { status: "idle" };
 
@@ -22,8 +23,9 @@ function FormMessage({ state }: { state: FormState }) {
 
 export function SignInForm({ next }: { next: string }) {
   const [state, action, pending] = useActionState(signIn, initial);
+  const formRef = useFocusFirstError(state);
   return (
-    <form action={action} noValidate className="space-y-4">
+    <form ref={formRef} action={action} noValidate className="space-y-4">
       <FormMessage state={state} />
       <input type="hidden" name="next" value={next} />
       <Field id="email" label="Email" error={state.fieldErrors?.email}>
@@ -46,9 +48,10 @@ export function SignInForm({ next }: { next: string }) {
 
 export function SignUpForm({ next }: { next: string }) {
   const [state, action, pending] = useActionState(signUp, initial);
+  const formRef = useFocusFirstError(state);
   if (state.status === "success") return <FormMessage state={state} />;
   return (
-    <form action={action} noValidate className="space-y-4">
+    <form ref={formRef} action={action} noValidate className="space-y-4">
       <FormMessage state={state} />
       <input type="hidden" name="next" value={next} />
       <Field id="name" label="Full name" error={state.fieldErrors?.name}>
@@ -69,9 +72,10 @@ export function SignUpForm({ next }: { next: string }) {
 
 export function ForgotPasswordForm() {
   const [state, action, pending] = useActionState(requestPasswordReset, initial);
+  const formRef = useFocusFirstError(state);
   if (state.status === "success") return <FormMessage state={state} />;
   return (
-    <form action={action} noValidate className="space-y-4">
+    <form ref={formRef} action={action} noValidate className="space-y-4">
       <FormMessage state={state} />
       <Field id="email" label="Email" error={state.fieldErrors?.email}>
         <TextInput id="email" type="email" autoComplete="email" required defaultValue={state.values?.email} error={state.fieldErrors?.email} />
@@ -85,8 +89,9 @@ export function ForgotPasswordForm() {
 
 export function ResetPasswordForm() {
   const [state, action, pending] = useActionState(updatePassword, initial);
+  const formRef = useFocusFirstError(state);
   return (
-    <form action={action} noValidate className="space-y-4">
+    <form ref={formRef} action={action} noValidate className="space-y-4">
       <FormMessage state={state} />
       <Field id="password" label="New password" error={state.fieldErrors?.password} hint="At least 8 characters.">
         <TextInput id="password" type="password" autoComplete="new-password" required minLength={8} error={state.fieldErrors?.password} hint="At least 8 characters." />
@@ -103,8 +108,9 @@ export function ResetPasswordForm() {
 
 export function ProfileForm({ name }: { name: string }) {
   const [state, action, pending] = useActionState(updateProfile, initial);
+  const formRef = useFocusFirstError(state);
   return (
-    <form action={action} noValidate className="flex flex-wrap items-end gap-3">
+    <form ref={formRef} action={action} noValidate className="flex flex-wrap items-end gap-3">
       <div className="min-w-56 flex-1">
         <Field id="name" label="Name" error={state.fieldErrors?.name}>
           <TextInput id="name" autoComplete="name" defaultValue={name} required error={state.fieldErrors?.name} />

@@ -5,14 +5,16 @@ import { lookupOrder, type LookupState } from "@/app/account/actions";
 import { OrderStatusBadge } from "@/components/orders/order-status";
 import { Field, TextInput } from "@/components/ui/field";
 import { Notice } from "@/components/ui/notice";
+import { useFocusFirstError } from "@/hooks/use-focus-first-error";
 import { formatPrice } from "@/lib/money";
 
 export function TrackOrderForm() {
   const [state, action, pending] = useActionState<LookupState, FormData>(lookupOrder, { status: "idle" });
+  const formRef = useFocusFirstError(state);
   const order = state.order;
   return (
     <div className="space-y-6">
-      <form action={action} noValidate className="card space-y-4 p-5 sm:p-6">
+      <form ref={formRef} action={action} noValidate className="card space-y-4 p-5 sm:p-6">
         <div className="grid gap-4 sm:grid-cols-2">
           <Field id="orderNumber" label="Order number" error={state.fieldErrors?.orderNumber} hint="For example SL-100123">
             <TextInput
@@ -29,13 +31,13 @@ export function TrackOrderForm() {
             <TextInput id="email" type="email" autoComplete="email" required defaultValue={state.values?.email} error={state.fieldErrors?.email} />
           </Field>
         </div>
+        {state.status === "error" && state.message && <Notice tone="error" title={state.message} live />}
         <button type="submit" className="btn-primary" disabled={pending}>
           {pending ? "Finding your order…" : "Find order"}
         </button>
       </form>
 
       <div aria-live="polite">
-        {state.status === "error" && state.message && <Notice tone="error" title={state.message} />}
         {order && (
           <div className="card space-y-4 p-5 sm:p-6">
             <div className="flex flex-wrap items-center justify-between gap-3">

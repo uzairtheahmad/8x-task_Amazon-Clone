@@ -86,7 +86,7 @@ export function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
             </div>
           ))}
         </div>
-        <div className="absolute bottom-4 left-6 flex gap-1.5 sm:left-16 lg:left-20">
+        <div className="absolute bottom-3 left-4 flex sm:left-14 lg:left-[4.5rem]">
           {slides.map((s, i) => (
             <button
               key={s.id}
@@ -94,7 +94,7 @@ export function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
               onClick={() => go(i)}
               aria-label={`Show slide ${i + 1}`}
               aria-current={i === index ? "true" : undefined}
-              className="flex h-6 items-center"
+              className="flex h-6 min-w-6 items-center justify-center"
             >
               <span className={`block h-1.5 rounded-full transition-all ${i === index ? "w-6 bg-white" : "w-1.5 bg-white/60"}`} />
             </button>

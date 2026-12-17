@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { FilterIcon } from "@/components/icons";
+import { FilterPanel } from "@/components/listing/filter-panel";
 import type { Category } from "@/lib/catalog";
 
 type Props = {
@@ -134,18 +134,12 @@ export function Filters(props: Props) {
     </form>
   );
 
-  return (
-    <>
-      <details className="card group lg:hidden [&_summary::-webkit-details-marker]:hidden">
-        <summary className="flex min-h-12 cursor-pointer list-none items-center gap-2 px-4 font-bold">
-          <FilterIcon className="text-brand" />
-          Filters
-          <span className="ml-auto text-sm font-semibold text-brand group-open:hidden">Show</span>
-          <span className="ml-auto hidden text-sm font-semibold text-brand group-open:inline">Hide</span>
-        </summary>
-        <div className="border-t border-line p-4">{form}</div>
-      </details>
-      <div className="hidden lg:block">{form}</div>
-    </>
-  );
+  const activeCount =
+    selected.brands.length +
+    (selected.min || selected.max ? 1 : 0) +
+    (selected.rating ? 1 : 0) +
+    (selected.inStock ? 1 : 0) +
+    (selected.deals ? 1 : 0) +
+    (props.categoryParam ? 1 : 0);
+  return <FilterPanel activeCount={activeCount}>{form}</FilterPanel>;
 }

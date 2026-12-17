@@ -49,7 +49,7 @@ async function Confirmation({ searchParams }: { searchParams: PageProps<"/checko
           </span>
           <h1 className="mt-4 text-3xl font-extrabold">Thank you, your order is confirmed</h1>
           <p className="mt-2 text-muted">
-            Order <strong className="text-ink">{order.orderNumber}</strong> · a receipt is on its way to {order.email}.
+            Order <strong className="text-ink">{order.orderNumber}</strong> for {order.email}. Keep this number to track your order.
           </p>
         </div>
       ) : failed ? (

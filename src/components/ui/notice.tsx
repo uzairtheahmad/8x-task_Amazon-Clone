@@ -23,6 +23,7 @@ export function Notice({
     <div
       className={`flex gap-3 rounded-xl border p-4 text-sm ${styles}`}
       role={live ? (tone === "error" ? "alert" : "status") : undefined}
+      tabIndex={live && tone === "error" ? -1 : undefined}
     >
       <Icon className={`mt-0.5 shrink-0 ${iconColor}`} />
       <div className="min-w-0 space-y-1">

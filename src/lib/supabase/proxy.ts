@@ -23,7 +23,27 @@ export async function updateSession(request: NextRequest) {
   );
 
   // Validates the JWT and refreshes it when needed. Do not remove.
-  await supabase.auth.getClaims();
+  const { data } = await supabase.auth.getClaims();
+
+  // Signed-out visitors to private account pages get a real redirect to sign in.
+  // The pages check again on the server; this only avoids a streamed redirect.
+  const { pathname, search } = request.nextUrl;
+  if (!data?.claims && isPrivateAccountPath(pathname)) {
+    const url = request.nextUrl.clone();
+    url.pathname = "/account/sign-in";
+    url.search = `?next=${encodeURIComponent(pathname + search)}`;
+    const redirect = NextResponse.redirect(url);
+    response.cookies.getAll().forEach((c) => redirect.cookies.set(c));
+    return redirect;
+  }
 
   return response;
+}
+
+const PUBLIC_ACCOUNT_PAGES = ["/account/sign-in", "/account/sign-up", "/account/forgot-password"];
+
+function isPrivateAccountPath(pathname: string) {
+  if (pathname !== "/account" && !pathname.startsWith("/account/")) return false;
+  // reset-password needs the session from the email link, which /auth/confirm sets first.
+  return !PUBLIC_ACCOUNT_PAGES.some((p) => pathname === p || pathname.startsWith(`${p}/`));
 }

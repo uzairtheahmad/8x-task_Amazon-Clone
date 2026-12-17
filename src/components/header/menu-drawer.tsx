@@ -1,19 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { useEffect, useRef } from "react";
+import { useRef } from "react";
 import { ChevronDown, CloseIcon, MenuIcon } from "@/components/icons";
 import type { Department } from "@/lib/catalog";
 
 /** Full category navigation in a modal side panel (native <dialog>: focus trap + Esc). */
 export function MenuDrawer({ departments }: { departments: Department[] }) {
   const dialog = useRef<HTMLDialogElement>(null);
-  const pathname = usePathname();
-
-  useEffect(() => {
-    dialog.current?.close();
-  }, [pathname]);
 
   return (
     <>
@@ -30,7 +24,8 @@ export function MenuDrawer({ departments }: { departments: Department[] }) {
         ref={dialog}
         aria-label="Shop by department"
         onClick={(e) => {
-          if (e.target === dialog.current) dialog.current?.close();
+          // Close on backdrop click, or when a link inside is followed.
+          if (e.target === dialog.current || (e.target as HTMLElement).closest("a")) dialog.current?.close();
         }}
         className="m-0 h-dvh max-h-none w-[min(22rem,88vw)] max-w-none bg-white p-0 shadow-2xl backdrop:bg-black/40"
       >

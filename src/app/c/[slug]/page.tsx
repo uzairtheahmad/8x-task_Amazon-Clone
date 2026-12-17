@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Breadcrumbs } from "@/components/breadcrumbs";
-import { ProductListing } from "@/components/listing/product-listing";
+import { ListingSkeleton, ProductListing } from "@/components/listing/product-listing";
+import { Suspense } from "react";
 import { getCategories, getCategoryBySlug } from "@/lib/catalog";
 
 // Cache Components needs at least one param to validate the route at build time.
@@ -22,7 +23,23 @@ export async function generateMetadata({ params }: PageProps<"/c/[slug]">): Prom
   };
 }
 
-export default async function CategoryPage({ params, searchParams }: PageProps<"/c/[slug]">) {
+export default function CategoryPage({ params, searchParams }: PageProps<"/c/[slug]">) {
+  return (
+    <Suspense
+      fallback={
+        <div className="container-page py-6">
+          <div className="mb-4 h-5 w-48 animate-pulse rounded bg-surface" />
+          <div className="mb-6 h-9 w-56 animate-pulse rounded bg-surface" />
+          <ListingSkeleton />
+        </div>
+      }
+    >
+      <Category params={params} searchParams={searchParams} />
+    </Suspense>
+  );
+}
+
+async function Category({ params, searchParams }: Pick<PageProps<"/c/[slug]">, "params" | "searchParams">) {
   const { slug } = await params;
   const found = slug === PLACEHOLDER ? null : await getCategoryBySlug(slug);
   if (!found) notFound();

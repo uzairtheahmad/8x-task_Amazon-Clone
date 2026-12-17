@@ -89,7 +89,9 @@ Confirmation and password-reset emails land on `/auth/confirm`. It accepts both 
    stripe listen --forward-to localhost:3000/api/stripe/webhook --events checkout.session.completed,checkout.session.async_payment_succeeded,checkout.session.async_payment_failed,checkout.session.expired
    ```
 
-   Copy the `whsec_…` it prints into `STRIPE_WEBHOOK_SECRET`, then restart `npm run dev`.
+   Copy the `whsec_…` it prints into `STRIPE_WEBHOOK_SECRET` (`next dev` reloads `.env.local` by itself).
+
+   The CLI must listen on **the same Stripe account as `STRIPE_SECRET_KEY`**. If your key belongs to a Stripe *sandbox* (the checkout page shows a "Sandbox" badge) and `stripe login` picked another account, no events arrive. Add `--api-key "$STRIPE_SECRET_KEY"` to the `stripe listen` command to tie it to the key's account; that also prints a different `whsec_…`.
 
 3. **In production**, add an endpoint in Stripe → Developers → Webhooks pointing to `https://<your-domain>/api/stripe/webhook` for the same four events, and use that endpoint's signing secret.
 
@@ -100,6 +102,7 @@ How payment state flows:
 - **Expired:** An abandoned session expires after 30 minutes. The webhook marks the order `cancelled` / `expired` and returns the stock.
 - **Failed:** Declined cards stay on Stripe's page so the customer can retry. Delayed payment methods that fail arrive as `async_payment_failed`, which marks the order `payment_failed` and returns the stock. If creating the session fails, the order is closed as `failed` and the customer sees "You have not been charged".
 - Webhook events are recorded in `payment_events`, so a redelivered event is processed only once.
+- Sessions are created with Adaptive Pricing turned off, so customers always pay the USD amount the order was priced in.
 
 ## 6. Run
 

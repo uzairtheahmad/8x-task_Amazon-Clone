@@ -23,7 +23,7 @@ export function SectionHeading({
       {href && (
         <Link
           href={href}
-          className="mb-3 inline-flex shrink-0 items-center gap-1 text-sm font-semibold text-ink hover:text-brand"
+          className="mb-2 inline-flex min-h-7 shrink-0 items-center gap-1 py-1 text-sm font-semibold text-ink hover:text-brand"
         >
           {linkLabel}
           <span className="sr-only"> {highlight}</span>

@@ -8,6 +8,7 @@ import { LockIcon } from "@/components/icons";
 import { Field } from "@/components/ui/field";
 import { Notice } from "@/components/ui/notice";
 import { COUNTRIES, type CheckoutFields, type CheckoutState } from "@/lib/checkout-schema";
+import { useFocusFirstError } from "@/hooks/use-focus-first-error";
 import { formatPrice } from "@/lib/money";
 import { SHIPPING_METHODS, shippingCents, type ShippingMethod } from "@/lib/shipping";
 
@@ -35,8 +36,17 @@ export function CheckoutForm({
 }) {
   const [state, action, pending] = useActionState<CheckoutState, FormData>(startCheckout, { status: "idle" });
   const [method, setMethod] = useState<ShippingMethod>((state.values?.shippingMethod as ShippingMethod) || "standard");
+  const formRef = useFocusFirstError(state);
+  // Fields edited since the last submit no longer show their old error.
+  const [edited, setEdited] = useState<Set<string>>(new Set());
+  const [seenState, setSeenState] = useState(state);
+  if (seenState !== state) {
+    setSeenState(state);
+    setEdited(new Set());
+  }
   const v = (f: CheckoutFields) => state.values?.[f];
-  const err = (f: CheckoutFields) => state.fieldErrors?.[f];
+  const err = (f: CheckoutFields) => (edited.has(f) ? undefined : state.fieldErrors?.[f]);
+
   const ship = shippingCents(method, subtotalCents);
 
   const input = (id: CheckoutFields, props: React.InputHTMLAttributes<HTMLInputElement> = {}) => (
@@ -52,7 +62,18 @@ export function CheckoutForm({
   );
 
   return (
-    <form action={action} noValidate className="grid items-start gap-8 lg:grid-cols-[1fr_380px]">
+    <form
+      ref={formRef}
+      action={action}
+      noValidate
+      onChange={(e) => {
+        const name = (e.target as unknown as HTMLInputElement).name;
+        if (name && state.fieldErrors?.[name as CheckoutFields] && !edited.has(name)) {
+          setEdited((prev) => new Set(prev).add(name));
+        }
+      }}
+      className="grid items-start gap-8 lg:grid-cols-[1fr_380px]"
+    >
       <div className="space-y-8">
         {state.status === "error" && state.message && (
           <Notice tone="error" title={state.message} live />

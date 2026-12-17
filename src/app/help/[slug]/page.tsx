@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Suspense } from "react";
 import { Breadcrumbs } from "@/components/breadcrumbs";
 import { HELP_PAGES } from "@/lib/help";
 
@@ -14,7 +15,15 @@ export async function generateMetadata({ params }: PageProps<"/help/[slug]">): P
   return { title: page?.title ?? "Help" };
 }
 
-export default async function HelpPage({ params }: PageProps<"/help/[slug]">) {
+export default function HelpPage({ params }: PageProps<"/help/[slug]">) {
+  return (
+    <Suspense fallback={<div className="container-page max-w-3xl py-8"><div className="h-64 animate-pulse rounded-2xl bg-surface" /></div>}>
+      <Help params={params} />
+    </Suspense>
+  );
+}
+
+async function Help({ params }: { params: PageProps<"/help/[slug]">["params"] }) {
   const { slug } = await params;
   const page = HELP_PAGES.find((p) => p.slug === slug);
   if (!page) notFound();

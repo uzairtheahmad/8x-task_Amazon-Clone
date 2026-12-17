@@ -252,7 +252,9 @@ export async function closeUnpaidOrder(
       payment_status: outcome,
     })
     .eq("id", orderId)
-    .neq("payment_status", "paid");
+    // Only a still-pending order changes: the first outcome (e.g. the customer's
+    // cancel) is kept when Stripe's later "expired" webhook arrives.
+    .eq("status", "pending_payment");
   if (error) dbError("close", error);
   const { error: releaseError } = await admin.rpc("release_order_stock", { p_order_id: orderId });
   if (releaseError) dbError("release stock", releaseError);

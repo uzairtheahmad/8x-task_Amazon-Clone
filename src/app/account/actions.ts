@@ -72,13 +72,19 @@ export async function signUp(_prev: FormState, formData: FormData): Promise<Form
     },
   });
   if (error) {
-    const message =
-      error.code === "weak_password"
-        ? "Choose a stronger password: mix letters, numbers and symbols."
-        : error.status === 429
-          ? "Too many attempts. Please wait a minute and try again."
-          : "We couldn't create your account. Please try again.";
     console.error("[auth] sign-up failed:", error.code, error.message);
+    if (error.code === "weak_password") {
+      const msg = "Choose a stronger password: mix letters, numbers and symbols.";
+      return { status: "error", message: msg, fieldErrors: { password: msg }, values };
+    }
+    if (error.code === "email_address_invalid" || error.code === "email_address_not_authorized") {
+      const msg = "We can't send email to that address. Please use a different email.";
+      return { status: "error", message: msg, fieldErrors: { email: msg }, values };
+    }
+    const message =
+      error.status === 429
+        ? "Too many attempts. Please wait a minute and try again."
+        : "We couldn't create your account. Please try again.";
     return { status: "error", message, values };
   }
   if (data.session) {

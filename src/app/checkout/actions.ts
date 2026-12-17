@@ -87,6 +87,8 @@ export async function startCheckout(_prev: CheckoutState, formData: FormData): P
     const session = await getStripe().checkout.sessions.create(
       {
         mode: "payment",
+        // Charge in USD exactly as the order was priced; no local-currency conversion.
+        adaptive_pricing: { enabled: false },
         client_reference_id: order.id,
         customer_email: input.email,
         line_items: cart.lines

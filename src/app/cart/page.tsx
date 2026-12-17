@@ -93,7 +93,7 @@ async function CartContents() {
             <CartLineRow key={line.variantId} line={line} />
           ))}
         </ul>
-        <Link href="/" className="link mt-4 inline-block text-sm">
+        <Link href="/" className="link mt-3 inline-block py-1 text-sm">
           ← Continue shopping
         </Link>
       </section>
