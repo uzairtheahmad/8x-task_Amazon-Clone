@@ -112,6 +112,17 @@ export async function signUp(_prev: FormState, formData: FormData): Promise<Form
           values,
         };
     }
+    // Checked before the network case: supabase-js reports any HTTP 500 as AuthRetryableFetchError.
+    if (/error sending .*email/i.test(error.message)) {
+      // The email service (Resend) refused or failed to deliver. Supabase rolls the sign-up back.
+      const msg = "We couldn't send a confirmation email to this address, so no account was created.";
+      return {
+        status: "error",
+        message: `${msg} Check the address or try a different one.${tryDemo}`,
+        fieldErrors: { email: "We couldn't send email to this address." },
+        values,
+      };
+    }
     if (error.status === 0 || error.name === "AuthRetryableFetchError") {
       return { status: "error", message: "We couldn't reach the sign-up service. Check your connection and try again.", values };
     }
