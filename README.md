@@ -78,6 +78,15 @@ In Supabase → Authentication → URL Configuration:
 
 Confirmation and password-reset emails land on `/auth/confirm`. It accepts both the PKCE `?code=` links (the default) and `?token_hash=&type=` links. If email confirmation is turned off in Authentication → Providers → Email, sign-up signs the customer in straight away.
 
+Supabase's built-in mailer only delivers to real inboxes (it rejects addresses such as `@example.com`) and is heavily rate-limited, so add your own SMTP provider before real customers sign up. For local testing without email, create a confirmed user in **Authentication → Users → Add user** with "Auto confirm" ticked, or from a terminal with the secret key:
+
+```bash
+curl -X POST "$NEXT_PUBLIC_SUPABASE_URL/auth/v1/admin/users" \
+  -H "apikey: $SUPABASE_SECRET_KEY" -H "Authorization: Bearer $SUPABASE_SECRET_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"email":"you+test@yourdomain.com","password":"choose-a-test-password","email_confirm":true,"user_metadata":{"full_name":"Test Customer"}}'
+```
+
 ## 5. Stripe (test mode) and webhooks
 
 1. Turn on **Test mode** in the Stripe Dashboard and copy the secret key (`sk_test_…`) into `STRIPE_SECRET_KEY`.
