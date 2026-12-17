@@ -82,10 +82,13 @@ export async function signUp(_prev: FormState, formData: FormData): Promise<Form
       const msg = "We can't send email to that address. Please use a different email.";
       return { status: "error", message: msg, fieldErrors: { email: msg }, values };
     }
+    // Supabase's built-in mailer allows only a few emails an hour per project.
     const message =
-      error.status === 429
-        ? "Too many attempts. Please wait a minute and try again."
-        : "We couldn't create your account. Please try again.";
+      error.code === "over_email_send_rate_limit"
+        ? "We can't send confirmation emails right now. Please try again later."
+        : error.status === 429
+          ? "Too many attempts. Please wait a minute and try again."
+          : "We couldn't create your account. Please try again.";
     return { status: "error", message, values };
   }
   if (data.session) {
