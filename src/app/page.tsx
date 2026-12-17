@@ -17,7 +17,7 @@ const HERO: HeroSlide[] = [
     offer: "Up to 35% off",
     href: "/c/watches",
     cta: "Shop watches",
-    imageUrl: U("1617043786394-f977fa12eddf"),
+    imageUrl: U("1696688713460-de12ac76ebc6"),
     imageAlt: "Black smartwatch showing the time",
   },
   {
@@ -27,8 +27,8 @@ const HERO: HeroSlide[] = [
     offer: "Headphones and earbuds up to 33% off",
     href: "/c/audio",
     cta: "Shop audio",
-    imageUrl: U("1583394838336-acd977736f90"),
-    imageAlt: "Over-ear headphones on a grey background",
+    imageUrl: U("1585298723682-7115561c51b7"),
+    imageAlt: "Black over-ear headphones on a dark background",
   },
   {
     id: "phones",
@@ -37,8 +37,8 @@ const HERO: HeroSlide[] = [
     offer: "Save up to $300 on flagships",
     href: "/c/mobiles",
     cta: "Shop mobiles",
-    imageUrl: U("1610945415295-d9bbf067e59c"),
-    imageAlt: "Back of a dark smartphone with a triple camera",
+    imageUrl: U("1709123895560-2a14c2bd235f"),
+    imageAlt: "Smartphone with its lock screen on, lying on a wooden table",
   },
 ];
 
